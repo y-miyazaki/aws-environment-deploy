@@ -2,7 +2,7 @@
 // Shared across all environments; override specific values in env/*.jsonnet as needed
 //
 // External variables (passed via jsonnet -V):
-//   ENV:        environment name (dev, qa, stg, prd)
+//   ENV:        environment name (dev, stg, prd)
 //   NAME:       scheduled task name (e.g., test-batch)
 //   ACCOUNT_ID: AWS account ID
 //   AWS_REGION: AWS region (default: ap-northeast-1)

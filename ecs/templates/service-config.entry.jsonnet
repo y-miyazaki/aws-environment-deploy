@@ -7,7 +7,7 @@
 //               -V ACCOUNT_ID=<id> -V AWS_REGION=ap-northeast-1 templates/service-config.entry.jsonnet
 //
 // External variables:
-//   ENV:        environment name (dev, qa, stg, prd)
+//   ENV:        environment name (dev, stg, prd)
 //   NAME:       service name (e.g., test-server)
 //   ACCOUNT_ID: AWS account ID
 //   AWS_REGION: AWS region

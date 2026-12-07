@@ -1,7 +1,7 @@
 // Global ECS configuration - shared across all services (ecs-service, ecs-scheduled-task etc)
 // Usage: local config = import 'config.jsonnet';
 // Environment variables (passed via -V flag):
-//   ENV: environment name (dev, qa, stg, prd)
+//   ENV: environment name (dev, stg, prd)
 //   ACCOUNT_ID: AWS account ID
 //   AWS_REGION: AWS region (default: ap-northeast-1)
 

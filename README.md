@@ -299,7 +299,7 @@ Update `lambda/samconfig.toml` if environment-specific parameters need changes.
 
 | Variable     | Required | Default | Description                       |
 | ------------ | -------- | ------- | --------------------------------- |
-| `ENV`        | ✓        | -       | Environment name (dev/qa/stg/prd) |
+| `ENV`        | ✓        | -       | Environment name (dev/stg/prd) |
 | `ACCOUNT_ID` | ✓        | -       | AWS Account ID                    |
 | `AWS_REGION` | ✓        | -       | AWS Region                        |
 
