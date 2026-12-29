@@ -114,13 +114,13 @@
     // Returns true if valid, throws error if invalid
     validateFargateResources: function(cpu, memory)
       local validCombos = {
-        '256': ['512', '1024', '2048'],
-        '512': ['1024', '2048', '3072', '4096'],
-        '1024': ['2048', '3072', '4096', '5120', '6144', '7168', '8192'],
+        '256': [512, 1024, 2048],
+        '512': [1024, 2048, 3072, 4096],
+        '1024': [2048, 3072, 4096, 5120, 6144, 7168, 8192],
         // 2048 CPU: valid memory (MB) from 4096 to 16384 in 1024 MB increments (generated via std.range).
-        '2048': std.range(4096, 16384, 1024),
+        '2048': [gb * 1024 for gb in std.range(4, 16)],
         // 4096 CPU: valid memory (MB) from 8192 to 30720 in 1024 MB increments (generated via std.range).
-        '4096': std.range(8192, 30720, 1024),
+        '4096': [gb * 1024 for gb in std.range(8, 30)],
       };
       local cpuStr = if std.isString(cpu) then cpu else std.toString(cpu);
       local memStr = if std.isString(memory) then memory else std.toString(memory);
