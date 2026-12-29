@@ -271,11 +271,13 @@ listener.start()
 
 ### Fargate Spot
 
+Edit the strategy in `ecs/templates/service-definition.jsonnet`:
+
 ```jsonnet
-capacity_provider_strategy: [
-  { capacity_provider: 'FARGATE_SPOT', weight: 70, base: 0 },
-  { capacity_provider: 'FARGATE', weight: 30, base: 2 },
-]
+capacityProviderStrategy: [
+  { capacityProvider: 'FARGATE_SPOT', weight: 70, base: 0 },
+  { capacityProvider: 'FARGATE', weight: 30, base: 2 },
+],
 ```
 
 ### ARM64 Architecture

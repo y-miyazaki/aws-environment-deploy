@@ -62,6 +62,7 @@ For Lambda SAM deployments, the following naming conventions apply:
 - Lambda function name: `${Stage}-${ServiceName}-${function_name_suffix}` (defined in `template.yaml`)
 - API Gateway name: `${Stage}-${ServiceName}-api`
 - IAM role name: `${Stage}-${ServiceName}-lambda-role` (when auto-created)
+- Scheduler role name: `${Stage}-${ServiceName}-scheduler-role` (when auto-created)
 
 The `Stage` and `ServiceName` parameters in `samconfig.toml` must be consistent across all environments.
 
@@ -74,12 +75,12 @@ The `Stage` and `ServiceName` parameters in `samconfig.toml` must be consistent 
 
 ### Lambda SAM Deploy Script
 
-The entry point for Lambda SAM deployments is `scripts/terraform/aws_deploy_sam.sh`.
+The entry point for Lambda SAM deployments is `scripts/terraform/aws/deploy_sam.sh`.
 
 ```bash
-./scripts/terraform/aws_deploy_sam.sh -p lambda -e dev deploy
-./scripts/terraform/aws_deploy_sam.sh -p lambda -e dev validate
-./scripts/terraform/aws_deploy_sam.sh -p lambda -e dev delete
+./scripts/terraform/aws/deploy_sam.sh -p lambda -e dev deploy
+./scripts/terraform/aws/deploy_sam.sh -p lambda -e dev validate
+./scripts/terraform/aws/deploy_sam.sh -p lambda -e dev delete
 ```
 
 Alternatively, use the Makefile directly from `lambda/`:

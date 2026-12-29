@@ -5,13 +5,13 @@
 ### 1. Error Handling and Robustness ✅
 
 #### Improved Diff Detection Logic
-- **File**: `scripts/terraform/aws_deploy_ecs_service.sh`
+- **File**: `scripts/terraform/aws/deploy_ecs_service.sh`
 - **Changes**:
   - Enhanced log filtering with regex pattern: `^(\[|[0-9]{4}-[0-9]{2}-[0-9]{2}|time=|level=|\s*$)`
   - Added exit code tracking for better error detection
   - Separated diff output analysis from exit code handling
 
-- **File**: `scripts/terraform/aws_deploy_ecs_scheduled_task.sh`
+- **File**: `scripts/terraform/aws/deploy_ecs_scheduled_task.sh`
 - **Changes**:
   - Applied same improved diff detection logic
   - Better handling of first-time deployments
@@ -158,7 +158,7 @@ bats test/scripts/lib/validation.bats
 bats test/scripts/lib/common.bats
 
 # Test improved diff detection
-./scripts/terraform/aws_deploy_ecs_service.sh -p ecs/ecs-service/test-server -e dev verify
+./scripts/terraform/aws/deploy_ecs_service.sh -p ecs/ecs-service/test-server -e dev verify
 ```
 
 ## Next Steps

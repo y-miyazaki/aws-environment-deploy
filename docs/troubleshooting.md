@@ -37,7 +37,7 @@ auto_scaling: {
 **Solution**:
 1. Verify task definition: `ecspresso verify --config ecspresso.jsonnet ...`
 2. Check IAM execution role has `ecs:RegisterTaskDefinition` permission
-3. Validate Jsonnet syntax: `jsonnet env/dev.jsonnet`
+3. Validate Jsonnet syntax: `jsonnet -V ENV=dev -V NAME=<name> -V ACCOUNT_ID=123456789012 -V AWS_REGION=ap-northeast-1 env/dev.jsonnet`
 
 ### Configuration Issues
 
@@ -48,7 +48,7 @@ auto_scaling: {
 **Solution**:
 ```bash
 # Test Jsonnet rendering
-jsonnet -V ENV=dev -V ACCOUNT_ID=123456789012 -V AWS_REGION=ap-northeast-1 env/dev.jsonnet
+jsonnet -V ENV=dev -V NAME=<name> -V ACCOUNT_ID=123456789012 -V AWS_REGION=ap-northeast-1 env/dev.jsonnet
 
 # Check for syntax errors
 jsonnetfmt --test env/dev.jsonnet
@@ -119,7 +119,7 @@ aws ecs update-service \
 ecspresso register --config ecspresso.jsonnet ... --revision PREVIOUS_REVISION
 
 # Update EventBridge rules
-ecschedule -conf ecschedule.json apply -all
+./scripts/terraform/aws/deploy_ecs_scheduled_task.sh -p ecs/ecs-scheduled-task/<name> -e prd apply
 ```
 
 ### Performance Issues
@@ -128,9 +128,11 @@ ecschedule -conf ecschedule.json apply -all
 
 **Solution**: Adjust memory reservation in `env/*.jsonnet`:
 ```jsonnet
-task+: {
-  container_definitions+: {
-    memory_reservation: 2048,  // Increase soft limit
+base+: {
+  task+: {
+    container_definitions+: {
+      memory_reservation: 2048,  // Increase soft limit
+    },
   },
 }
 ```
@@ -175,7 +177,7 @@ aws logs tail /aws/ecs/task-definition/ENV-SERVICE --follow
 
 ### List Task Definitions
 ```bash
-aws ecs list-task-definitions --family-prefix ENV-SERVICE
+aws ecs list-task-definitions --family-prefix ENV-SERVICE-td
 ```
 
 ### Describe Task

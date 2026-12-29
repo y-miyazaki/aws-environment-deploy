@@ -71,22 +71,24 @@
 # Required tools
 aws-cli >= 2.0
 ecspresso >= 2.0
+ecschedule        # For ECS scheduled task deployment
 jsonnet >= 0.20
 jq >= 1.6
 sam-cli >= 1.0    # For Lambda SAM deployment
+go >= 1.27        # For Lambda build
 ```
 
 ### Deploy ECS Service
 
 ```bash
 # Verify
-./scripts/terraform/aws_deploy_ecs_service.sh \
+./scripts/terraform/aws/deploy_ecs_service.sh \
   -p ecs/ecs-service/test-server \
   -e dev \
   verify
 
 # Deploy
-./scripts/terraform/aws_deploy_ecs_service.sh \
+./scripts/terraform/aws/deploy_ecs_service.sh \
   -p ecs/ecs-service/test-server \
   -e dev \
   deploy
@@ -96,19 +98,19 @@ sam-cli >= 1.0    # For Lambda SAM deployment
 
 ```bash
 # Validate template
-./scripts/terraform/aws_deploy_sam.sh \
+./scripts/terraform/aws/deploy_sam.sh \
   -p lambda \
   -e dev \
   validate
 
 # Deploy
-./scripts/terraform/aws_deploy_sam.sh \
+./scripts/terraform/aws/deploy_sam.sh \
   -p lambda \
   -e dev \
   deploy
 
 # Delete stack
-./scripts/terraform/aws_deploy_sam.sh \
+./scripts/terraform/aws/deploy_sam.sh \
   -p lambda \
   -e dev \
   delete
@@ -146,13 +148,23 @@ cp -r ecs/ecs-service/test-server ecs/ecs-service/your-service
 ### 2. Edit base.jsonnet
 
 ```jsonnet
-local base = {
-  name: 'your-service',
-  cluster: config.helpers.buildName(prefix, 'your-cluster'),
-  container_port: 8080,
-  image_repository: '%s.dkr.ecr.%s.amazonaws.com/%s' % [accountId, region, self.name],
-  // ...
-};
+local name = std.extVar('NAME');
+
+{
+  base: {
+    name: name,
+    cluster: config.helpers.buildName(prefix, 'your-cluster'),
+    service: {
+      container_port: 8080,
+    },
+    task: {
+      container_definitions: {
+        image_repository: '%s.dkr.ecr.%s.amazonaws.com/%s' % [accountId, region, name],
+        // ...
+      },
+    },
+  },
+}
 ```
 
 ### 3. Customize Environment Settings
@@ -162,11 +174,13 @@ local base = {
 local base = import 'base.jsonnet';
 
 base {
-  task+: {
-    cpu: '2048',
-    memory: '4096',
-    container_definitions+: {
-      image_tag: 'v1.0.0',  // Explicit version for production
+  base+: {
+    task+: {
+      cpu: '2048',
+      memory: '4096',
+      container_definitions+: {
+        image_tag: 'v1.0.0',  // Explicit version for production
+      },
     },
   },
   auto_scaling+: {
@@ -200,13 +214,24 @@ cp -r ecs/ecs-scheduled-task/test-batch ecs/ecs-scheduled-task/your-batch
 ### 2. Edit base.jsonnet
 
 ```jsonnet
-local base = {
-  name: 'your-batch',
-  cluster: config.helpers.buildName(prefix, 'recommend-cluster'),
-  image_repository: '%s.dkr.ecr.%s.amazonaws.com/%s' % [accountId, region, self.name],
-  command: ['python', 'batch.py'],
-  // ...
-};
+local name = std.extVar('NAME');
+
+{
+  base: {
+    name: name,
+    cluster: config.helpers.buildName(prefix, 'recommend-cluster'),
+    rules: {
+      // ...
+    },
+    task: {
+      container_definitions: {
+        image_repository: '%s.dkr.ecr.%s.amazonaws.com/%s' % [accountId, region, name],
+        command: ['python', 'batch.py'],
+        // ...
+      },
+    },
+  },
+}
 ```
 
 ### 3. Configure Schedule in env/{env}.jsonnet
@@ -228,19 +253,19 @@ base {
 
 ```bash
 # Verify
-./scripts/terraform/aws_deploy_ecs_scheduled_task.sh \
+./scripts/terraform/aws/deploy_ecs_scheduled_task.sh \
   -p ecs/ecs-scheduled-task/your-batch \
   -e dev \
   diff
 
 # Deploy
-./scripts/terraform/aws_deploy_ecs_scheduled_task.sh \
+./scripts/terraform/aws/deploy_ecs_scheduled_task.sh \
   -p ecs/ecs-scheduled-task/your-batch \
   -e dev \
   apply
 
 # Manual trigger
-./scripts/terraform/aws_deploy_ecs_scheduled_task.sh \
+./scripts/terraform/aws/deploy_ecs_scheduled_task.sh \
   -p ecs/ecs-scheduled-task/your-batch \
   -e dev \
   run -n dev-your-batch
