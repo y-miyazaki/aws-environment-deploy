@@ -7,7 +7,7 @@
 #### Improved Diff Detection Logic
 - **File**: `scripts/terraform/aws/deploy_ecs_service.sh`
 - **Changes**:
-  - Enhanced log filtering with regex pattern: `^(\[|[0-9]{4}-[0-9]{2}-[0-9]{2}|time=|level=|\s*$)`
+  - Enhanced log filtering with regex pattern: drops lines matching `^\[`, `^20[0-9][0-9]`, and blank lines
   - Added exit code tracking for better error detection
   - Separated diff output analysis from exit code handling
 
@@ -19,13 +19,15 @@
 
 #### Enhanced Error Handling
 - Added validation for jsonnet rendering with proper error messages
-- Added validation for auto-scaling values (numeric check, min <= max)
 - Added explicit error handling for ecspresso and ecschedule commands
 - All critical operations now check return codes and fail fast
 
 ### 2. Test Coverage ✅
 
 #### New Test Files Created
+
+These test files are no longer in the repository.
+
 1. **test/scripts/lib/validation.bats**
    - Tests for `validate_dependencies`
    - Tests for `validate_env_vars`
@@ -100,7 +102,7 @@
 - **Added**: `validateFargateResources()` helper function
 - **Features**:
   - Validates CPU/Memory combinations against AWS Fargate limits
-  - Prevents invalid configurations at build time
+  - Defined as a helper; no configuration under `ecs/` calls it yet
   - Clear error messages for invalid combinations
 
 ### 5. Monitoring and Observability ✅
@@ -119,14 +121,10 @@
 ### 6. Type Safety and Validation ✅
 
 #### Jsonnet Validation
-- Added comprehensive test suite for Jsonnet configs
 - Fargate resource validation function in config.jsonnet
-- Type checking for numeric values (CPU, memory, auto-scaling)
-- Range validation (min <= max for auto-scaling)
 
 #### Shell Script Validation
 - Enhanced input validation in deploy scripts
-- Numeric value validation for auto-scaling parameters
 - Exit code checking for all critical operations
 - Better error messages with context
 
@@ -138,7 +136,6 @@
 - Better error messages for faster troubleshooting
 
 ### Maintainability
-- Comprehensive test coverage for critical functions
 - Clear documentation for common issues
 
 ### Performance
@@ -153,10 +150,6 @@
 ## Testing the Improvements
 
 ```bash
-# Run validation tests
-bats test/scripts/lib/validation.bats
-bats test/scripts/lib/common.bats
-
 # Test improved diff detection
 ./scripts/terraform/aws/deploy_ecs_service.sh -p ecs/ecs-service/test-server -e dev verify
 ```

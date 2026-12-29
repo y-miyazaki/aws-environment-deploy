@@ -53,14 +53,14 @@
 │   ├── samconfig.toml      # SAM CLI per-environment config
 │   ├── Makefile            # Build/deploy shortcuts
 │   └── .cfnlintrc          # CloudFormation linter config
-├── scripts/                # Deploy & operation scripts
-│   ├── terraform/          # Terraform-related scripts
-│   ├── go/                 # Go build & validation scripts
-│   ├── db/                 # Database (SchemaSpy) scripts
-│   ├── nodejs/             # Node.js validation scripts
-│   ├── shell-script/       # Shell script validation
-│   └── lib/                # Common libraries
-└── test/                   # Test code
+└── scripts/                # Deploy & operation scripts
+    ├── terraform/          # Terraform-related scripts
+    ├── go/                 # Go build & validation scripts
+    ├── db/                 # Database (SchemaSpy) scripts
+    ├── nodejs/             # Node.js validation scripts
+    ├── python/             # Python validation scripts
+    ├── shell-script/       # Shell script validation
+    └── lib/                # Common libraries
 ```
 
 ## Quick Start
@@ -324,7 +324,7 @@ Update `lambda/samconfig.toml` if environment-specific parameters need changes.
 
 | Variable     | Required | Default | Description                       |
 | ------------ | -------- | ------- | --------------------------------- |
-| `ENV`        | ✓        | -       | Environment name (dev/stg/prd) |
+| `ENV`        | ✓        | -       | Environment name (dev/qa/stg/prd) |
 | `ACCOUNT_ID` | ✓        | -       | AWS Account ID                    |
 | `AWS_REGION` | ✓        | -       | AWS Region                        |
 
