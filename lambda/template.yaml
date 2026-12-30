@@ -19,6 +19,11 @@ Parameters:
     Type: String
     Default: "false"
     AllowedValues: ["true", "false"]
+  ApiGatewayDataTraceEnabled:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+    Description: "Log full request and response bodies to CloudWatch Logs (they can hold personal data or credentials; use only in dev)"
   MinimumCompressionSize:
     Type: Number
     Default: 1024
@@ -43,7 +48,7 @@ Parameters:
   CustomDomainCertificateArn:
     Type: String
     Default: ""
-    Description: "ACM certificate ARN for custom domain"
+    Description: "ACM certificate ARN for custom domain (EDGE requires a certificate in us-east-1)"
   CustomDomainBasePath:
     Type: String
     Default: ""
@@ -189,7 +194,7 @@ Resources:
         - ResourcePath: "/*"
           HttpMethod: "*"
           LoggingLevel: INFO
-          DataTraceEnabled: true
+          DataTraceEnabled: !Ref ApiGatewayDataTraceEnabled
       Cors:
         AllowOrigin: !Sub "'${CorsAllowOrigins}'"
         AllowHeaders: !Sub "'${CorsAllowHeaders}'"
@@ -207,9 +212,15 @@ Resources:
   CustomDomain:
     Type: AWS::ApiGateway::DomainName
     Condition: HasCustomDomain
+    Metadata:
+      cfn-lint:
+        config:
+          ignore_checks:
+            - W1030 # CustomDomainCertificateArn defaults to "", but HasCustomDomain is false then
     Properties:
       DomainName: !Ref CustomDomainName
-      RegionalCertificateArn: !Ref CustomDomainCertificateArn
+      CertificateArn: !If [IsEdgeEndpoint, !Ref CustomDomainCertificateArn, !Ref AWS::NoValue]
+      RegionalCertificateArn: !If [IsEdgeEndpoint, !Ref AWS::NoValue, !Ref CustomDomainCertificateArn]
       SecurityPolicy: !If
         - IsEdgeEndpoint
         - SecurityPolicy_TLS13_2025_EDGE

@@ -17,6 +17,7 @@ parameter_overrides = [
   "Stage=dev",
   "ServiceName=test-service",
   "EndpointType=REGIONAL",
+  "ApiGatewayDataTraceEnabled=true",
   "ApiGatewayDisableDefaultEndpoint=false",
   "CorsAllowOrigins=*",
   # "ExistingLambdaRoleArn=arn:aws:iam::123456789012:role/dev-lambda-role",
