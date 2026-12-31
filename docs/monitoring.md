@@ -124,20 +124,25 @@ aws ecs update-cluster-settings \
 
 ### Enable in Task Definition
 
-Add to `base.jsonnet`:
+Add the environment variables in an `env/{env}.jsonnet` file. Containers in an `awsvpc` task reach each other on `127.0.0.1`:
 
 ```jsonnet
-task+: {
-  container_definitions+: {
-    environment+: [
-      { name: 'AWS_XRAY_DAEMON_ADDRESS', value: 'xray-daemon:2000' },
-      { name: 'AWS_XRAY_TRACING_NAME', value: self.name },
-    ],
+base+: {
+  task+: {
+    container_definitions+: {
+      environment+: [
+        { name: 'AWS_XRAY_DAEMON_ADDRESS', value: '127.0.0.1:2000' },
+        { name: 'AWS_XRAY_TRACING_NAME', value: std.extVar('NAME') },
+      ],
+    },
   },
 },
+```
 
-// Add X-Ray sidecar container
-xray_container: {
+`ecs/templates/task-definition.jsonnet` renders a single container, so add the X-Ray sidecar as a second entry of `containerDefinitions` in that template (it is shared by services and scheduled tasks):
+
+```jsonnet
+{
   name: 'xray-daemon',
   image: 'public.ecr.aws/xray/aws-xray-daemon:latest',
   cpu: 32,

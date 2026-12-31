@@ -61,6 +61,8 @@ memory_reservation: if env == 'prd' then std.floor(memory * 0.7) else std.floor(
 
 ### Target Tracking Policies
 
+The deploy script applies only `min_capacity` and `max_capacity`; create the policies below separately (for example with Terraform).
+
 ```jsonnet
 auto_scaling: {
   min_capacity: 2,
@@ -204,7 +206,7 @@ if [ -f "/tmp/cache/${CACHE_KEY}.json" ]; then
   echo "Using cached config"
   cp "/tmp/cache/${CACHE_KEY}.json" config.json
 else
-  jsonnet -V ENV="$ENV" env/${ENV}.jsonnet > config.json
+  jsonnet -V ENV="$ENV" -V NAME="$NAME" -V ACCOUNT_ID="$ACCOUNT_ID" -V AWS_REGION="$AWS_REGION" env/${ENV}.jsonnet > config.json
   mkdir -p /tmp/cache
   cp config.json "/tmp/cache/${CACHE_KEY}.json"
 fi
@@ -282,7 +284,7 @@ capacityProviderStrategy: [
 
 ### ARM64 Architecture
 
-20% cost savings with comparable performance:
+20% cost savings with comparable performance. This is already the default in `ecs/config.jsonnet`:
 
 ```jsonnet
 runtime_platform: {

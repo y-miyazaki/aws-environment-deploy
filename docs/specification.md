@@ -83,7 +83,9 @@ The entry point for Lambda SAM deployments is `scripts/terraform/aws/deploy_sam.
 ./scripts/terraform/aws/deploy_sam.sh -p lambda -e dev delete
 ```
 
-Alternatively, use the Makefile directly from `lambda/`:
+The `deploy` action of the script runs `sam deploy` without building; only its `validate` action builds first. Build with `make -C lambda build` before deploying through the script.
+
+Alternatively, use the Makefile directly from `lambda/` (its `deploy` target builds first):
 
 ```bash
 make deploy STAGE=dev

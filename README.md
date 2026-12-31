@@ -10,6 +10,7 @@
   - [Project Structure](#project-structure)
   - [Quick Start](#quick-start)
     - [Prerequisites](#prerequisites)
+    - [AWS Resources Expected by the Samples](#aws-resources-expected-by-the-samples)
     - [Deploy ECS Service](#deploy-ecs-service)
     - [Deploy Lambda](#deploy-lambda)
     - [Naming Convention (Required)](#naming-convention-required)
@@ -27,9 +28,12 @@
     - [1. Add Function to template.yaml](#1-add-function-to-templateyaml)
     - [2. Update samconfig.toml](#2-update-samconfigtoml)
     - [Naming Convention (Lambda)](#naming-convention-lambda)
+    - [Parameters and Operational Notes](#parameters-and-operational-notes)
   - [Configuration Reference](#configuration-reference)
     - [Environment Variables](#environment-variables)
     - [Resource Settings](#resource-settings)
+  - [Utility Scripts](#utility-scripts)
+  - [Devcontainer](#devcontainer)
   - [Security](#security)
     - [Secrets Manager Integration](#secrets-manager-integration)
     - [IAM Roles](#iam-roles)
@@ -49,10 +53,12 @@
 │   ├── ecs-service/        # ECS service definitions
 │   └── ecs-scheduled-task/ # Scheduled task definitions
 ├── lambda/                 # Lambda configuration (SAM)
+│   ├── cmd/                # Go function sources (one directory per function)
 │   ├── template.yaml       # SAM template
 │   ├── samconfig.toml      # SAM CLI per-environment config
 │   ├── Makefile            # Build/deploy shortcuts
 │   └── .cfnlintrc          # CloudFormation linter config
+├── env/                    # Devcontainer image, lifecycle scripts and example configs
 └── scripts/                # Deploy & operation scripts
     ├── terraform/          # Terraform-related scripts
     ├── go/                 # Go build & validation scripts
@@ -76,7 +82,22 @@ jsonnet >= 0.20
 jq >= 1.6
 sam-cli >= 1.0    # For Lambda SAM deployment
 go >= 1.27        # For Lambda build
+zip               # For Lambda build
 ```
+
+### AWS Resources Expected by the Samples
+
+The sample ECS configuration refers to resources that this repository does not create. `<env>` is the `-e` value and `<account-id>` is the current AWS account. Change `ecs/config.jsonnet` or the `env/base.jsonnet` files to match your account.
+
+| Resource              | Expected by the sample                                                                                                                       |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Terraform state       | `s3://base-terraform-state-<account-id>/terraform-application.tfstate` with `module.vpc` (3 private subnets) and `module.security_group_ecs` |
+| ECS clusters          | `<env>-backend-cluster` (service), `<env>-recommend-cluster` (scheduled task)                                                                |
+| Task role             | `<env>-ecs-batch-role`                                                                                                                       |
+| Task execution roles  | `<env>-backend-ecs-task-execution-role` (service), `<env>-recommend-batch-ecs-task-execution-role` (scheduled task)                          |
+| EventBridge rule role | `<env>-recommend-batch-st-cw-role`                                                                                                           |
+| ECR repositories      | Named after the directory (`test-server`, `test-batch`), image tag `latest`                                                                  |
+| Secret (service only) | `<env>/db/credentials` with a `password` key                                                                                                 |
 
 ### Deploy ECS Service
 
@@ -96,8 +117,10 @@ go >= 1.27        # For Lambda build
 
 ### Deploy Lambda
 
+`deploy_sam.sh deploy` does not build the Go binaries. Run `make -C lambda build` (or `validate`, which builds first) before it, so that the zip files under `lambda/outputs/` are current.
+
 ```bash
-# Validate template
+# Build and validate template
 ./scripts/terraform/aws/deploy_sam.sh \
   -p lambda \
   -e dev \
@@ -123,7 +146,10 @@ cd lambda
 make validate STAGE=dev
 make deploy STAGE=dev
 make delete STAGE=dev
+make local-invoke FUNCTION=TestHelloFunction STAGE=dev  # build and run one function locally
 ```
+
+The API requires an API key. After a deploy, the `CurlExample` stack output shows how to fetch the key and call `/hello`.
 
 ### Naming Convention (Required)
 
@@ -273,17 +299,30 @@ base {
 
 Note: the scheduled task key (`'your-batch'`) must match the directory name (`ecs/ecs-scheduled-task/your-batch`).
 
+The sample `ecschedule.jsonnet` sets no `trackingId`, so a rule removed from the configuration is not deleted by `apply` (the script logs a warning). To have removed rules detected and deleted, add a `trackingId` that is unique per task directory to `ecschedule.jsonnet`.
+
 ## Creating a New Lambda Function
 
 Lambda functions are deployed using [AWS SAM](https://docs.aws.amazon.com/serverless-application-model/). Configuration lives under `lambda/`.
 
 ### 1. Add Function to template.yaml
 
-Add the function resource directly to `lambda/template.yaml` under `Resources`:
+Create `lambda/cmd/your-function/main.go`. The build packages each directory that holds a `main.go` into `outputs/lambda/go_<directory name>.zip`, so directory names must be unique.
+
+Add the function resource and its log group (which applies `LogRetentionInDays`) directly to `lambda/template.yaml` under `Resources`:
 
 ```yaml
+  YourFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${Stage}-${ServiceName}-your-function-lambda"
+      RetentionInDays: !Ref LogRetentionInDays
+
   YourFunction:
     Type: AWS::Serverless::Function
+    DependsOn: YourFunctionLogGroup
     Properties:
       FunctionName: !Sub "${Stage}-${ServiceName}-your-function-lambda"
       Description: Your Lambda function
@@ -318,13 +357,31 @@ Update `lambda/samconfig.toml` if environment-specific parameters need changes.
 
 `Stage` and `ServiceName` are defined in `samconfig.toml` per environment.
 
+### Parameters and Operational Notes
+
+Set parameters in `parameter_overrides` of `lambda/samconfig.toml`; `lambda/template.yaml` lists all of them with their defaults.
+
+| Parameter                                                               | Note                                                                                                                                                                                                                                                 |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ExistingLambdaRoleArn`                                                 | Empty creates the Lambda and Scheduler roles. When set, neither role is created, so `ExistingSchedulerRoleArn` must be set too. The `stg` and `prd` entries hold a placeholder Lambda role ARN and no Scheduler role ARN; set both before deploying. |
+| `VpcSubnetIds`, `VpcSecurityGroupIds`                                   | Empty runs the functions outside a VPC. The created Lambda role has no VPC permissions; add `arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole` to `AdditionalPolicyArns`.                                                        |
+| `ApiGatewayDataTraceEnabled`                                            | Logs full request and response bodies. Default `false`; `samconfig.toml` enables it for `dev` only.                                                                                                                                                  |
+| `CustomDomainEnabled`, `CustomDomainName`, `CustomDomainCertificateArn` | With `EndpointType=EDGE` the ACM certificate must be in `us-east-1`.                                                                                                                                                                                 |
+| `WafAclArn`                                                             | Empty skips the WAF association.                                                                                                                                                                                                                     |
+
+- The two sample schedules are deployed with `State: DISABLED`.
+- Function log groups are retained when the stack is deleted. Delete them (or import them) before creating a stack with the same name again.
+
 ## Configuration Reference
 
 ### Environment Variables
 
+These are Jsonnet external variables (`-V` / `--ext-str`). The deploy scripts set them.
+
 | Variable     | Required | Default | Description                       |
 | ------------ | -------- | ------- | --------------------------------- |
 | `ENV`        | ✓        | -       | Environment name (dev/qa/stg/prd) |
+| `NAME`       | ✓        | -       | Service or task directory name    |
 | `ACCOUNT_ID` | ✓        | -       | AWS Account ID                    |
 | `AWS_REGION` | ✓        | -       | AWS Region                        |
 
@@ -347,6 +404,30 @@ auto_scaling: {
 }
 ```
 
+`deploy_ecs_service.sh` passes only `min_capacity` and `max_capacity` to ecspresso. No script applies `policies`; create the scaling policies separately (for example with Terraform). The script also skips the deploy when `ecspresso diff` reports no change, so a change to the capacity values alone is not applied (see [Troubleshooting](docs/troubleshooting.md)).
+
+## Utility Scripts
+
+Run a script with `-h` for its options.
+
+| Script                                                   | Purpose                                                                 |
+| -------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `scripts/terraform/aws/init_state.sh`                    | Create the S3 bucket for Terraform state                                |
+| `scripts/terraform/aws/init_sops_kms.sh`                 | Create or update the KMS key used by SOPS                               |
+| `scripts/terraform/aws/upload_ecr.sh`                    | Build (or reuse) a Docker image and push it to ECR                      |
+| `scripts/terraform/aws/get_vpc_info.sh`                  | List resources in a VPC                                                 |
+| `scripts/terraform/aws/get_ecs_container_sights.sh`      | Print ECS task definition families for Terraform variables              |
+| `scripts/terraform/aws/get_sqs_dlq_info.sh`              | Print SQS dead letter queues for Terraform variables                    |
+| `scripts/terraform/aws/generate_architecture_diagram.sh` | Generate an architecture diagram from AWS CLI results                   |
+| `scripts/terraform/aws/delete_quicksight_namespace.sh`   | Delete all QuickSight namespaces in the account (try `--dry-run` first) |
+| `scripts/db/run_schemaspy.sh`                            | Generate database schema documentation through a bastion host           |
+
+## Devcontainer
+
+Example configurations are under `env/example/.devcontainer/vscode/` and `env/example/.devcontainer/cursor/` (`devcontainer.default.json` and `minimal*` variants). Copy one to `.devcontainer/devcontainer.json`; each variable is described by a comment in the file.
+
+The examples mount the host Docker socket and set `CLAUDE_DEFAULT_PERMISSION_MODE` to `auto`, so open only trusted repositories and branches. Set it to `default` to be prompted again. See [the devcontainer rules](env/example/.devcontainer/CLAUDE.md).
+
 ## Security
 
 ### Secrets Manager Integration
@@ -356,7 +437,7 @@ secrets: [
   {
     name: 'DB_PASSWORD',
     valueFrom: config.helpers.buildSecretsManager(
-      region, accountId, 'dev/db/credentials:password'
+      region, accountId, 'dev/db/credentials:password::'
     ),
   },
 ]
@@ -393,8 +474,9 @@ ecspresso diff --config ecspresso.jsonnet \
 # Check secret exists
 aws secretsmanager describe-secret --secret-id dev/db/credentials
 
-# Verify Execution Role permissions
-aws iam get-role-policy --role-name dev-test-ecs-task-execution-role
+# Verify Execution Role permissions (role name of the sample service)
+aws iam list-attached-role-policies --role-name dev-backend-ecs-task-execution-role
+aws iam list-role-policies --role-name dev-backend-ecs-task-execution-role
 ```
 
 ## Related Documentation

@@ -6,7 +6,7 @@
 
 #### Error: "No changes detected but deployment expected"
 
-**Cause**: Diff detection may filter out actual changes due to log message patterns.
+**Cause**: `deploy_ecs_service.sh` skips the deploy when `ecspresso diff` shows nothing after log lines are filtered out. Auto-scaling capacity is not part of that diff, so changing only `min_capacity` or `max_capacity` is skipped.
 
 **Solution**:
 ```bash
@@ -16,6 +16,7 @@ ecspresso deploy --config ecspresso.jsonnet \
   --ext-str NAME=your-service \
   --ext-str ACCOUNT_ID=123456789012 \
   --ext-str AWS_REGION=ap-northeast-1
+# To apply auto-scaling capacity, add: --auto-scaling-min=<n> --auto-scaling-max=<n>
 ```
 
 #### Error: "Invalid auto-scaling values"
@@ -36,7 +37,7 @@ auto_scaling: {
 
 **Solution**:
 1. Verify task definition: `ecspresso verify --config ecspresso.jsonnet ...`
-2. Check IAM execution role has `ecs:RegisterTaskDefinition` permission
+2. Check the identity running the deploy has `ecs:RegisterTaskDefinition` and `iam:PassRole` (for the task and execution roles)
 3. Validate Jsonnet syntax: `jsonnet -V ENV=dev -V NAME=<name> -V ACCOUNT_ID=123456789012 -V AWS_REGION=ap-northeast-1 env/dev.jsonnet`
 
 ### Configuration Issues
@@ -98,7 +99,7 @@ aws elbv2 describe-target-health --target-group-arn ARN
 
 ```bash
 # Option 1: Deploy previous task definition revision
-ecspresso deploy --config ecspresso.jsonnet \
+ecspresso deploy --config ecspresso.jsonnet --skip-task-definition \
   --ext-str ENV=prd \
   --ext-str NAME=service-name \
   --ext-str ACCOUNT_ID=123456789012 \
@@ -114,11 +115,9 @@ aws ecs update-service \
 
 #### Rollback Scheduled Task
 
-```bash
-# Register previous task definition
-ecspresso register --config ecspresso.jsonnet ... --revision PREVIOUS_REVISION
+The EventBridge rules refer to the task definition family without a revision, and `ecspresso register` cannot re-register an old revision. Restore the previous configuration (for example with `git revert`), then apply it again:
 
-# Update EventBridge rules
+```bash
 ./scripts/terraform/aws/deploy_ecs_scheduled_task.sh -p ecs/ecs-scheduled-task/<name> -e prd apply
 ```
 
