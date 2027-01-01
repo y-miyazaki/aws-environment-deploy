@@ -84,6 +84,7 @@ jq >= 1.6
 sam-cli >= 1.0    # For Lambda SAM deployment
 go >= 1.27        # For Lambda build
 zip               # For Lambda build
+docker            # For upload_ecr.sh (image build and push)
 ```
 
 ### AWS Resources Expected by the Samples
@@ -93,7 +94,7 @@ The sample ECS configuration refers to resources that this repository does not c
 | Resource              | Expected by the sample                                                                                                                       |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | Terraform state       | `s3://base-terraform-state-<account-id>/terraform-application.tfstate` with `module.vpc` (3 private subnets) and `module.security_group_ecs` |
-| ECS clusters          | `<env>-backend-cluster` (service), `<env>-recommend-cluster` (scheduled task)                                                                |
+| ECS clusters          | `<env>-backend-cluster` (service; needs the `FARGATE` and `FARGATE_SPOT` capacity providers), `<env>-recommend-cluster` (scheduled task)     |
 | Task role             | `<env>-ecs-batch-role`                                                                                                                       |
 | Task execution roles  | `<env>-backend-ecs-task-execution-role` (service), `<env>-recommend-batch-ecs-task-execution-role` (scheduled task)                          |
 | EventBridge rule role | `<env>-recommend-batch-st-cw-role`                                                                                                           |
@@ -121,6 +122,8 @@ The sample task definitions run on ARM64 (`ecs/config.jsonnet`), but `upload_ecr
   -e dev \
   deploy
 ```
+
+The `destroy` action of the same script deletes the service (`ecspresso destroy`).
 
 ### Deploy Lambda
 
@@ -284,6 +287,17 @@ base {
 
 ### 4. Deploy Scheduled Task
 
+Before you run these commands, register the task under `scheduled_tasks` in `ecs/registry.jsonnet`, with one `env/<env>.jsonnet` import per environment:
+
+```jsonnet
+scheduled_tasks: {
+  'your-batch': {
+    dev: import './ecs-scheduled-task/your-batch/env/dev.jsonnet',
+    prd: import './ecs-scheduled-task/your-batch/env/prd.jsonnet',
+  },
+}
+```
+
 ```bash
 # Verify
 ./scripts/terraform/aws/deploy_ecs_scheduled_task.sh \
@@ -376,6 +390,8 @@ Set parameters in `parameter_overrides` of `lambda/samconfig.toml`; `lambda/temp
 | `CustomDomainEnabled`, `CustomDomainName`, `CustomDomainCertificateArn` | With `EndpointType=EDGE` the ACM certificate must be in `us-east-1`.                                                                                                                                                                                 |
 | `WafAclArn`                                                             | Empty skips the WAF association.                                                                                                                                                                                                                     |
 
+- `samconfig.toml` defines `dev`, `stg` and `prd` (there is no `qa` entry).
+- `samconfig.toml` turns confirmation off for every environment (`no_confirm_changeset` for deploy, `no_prompts` for delete), so `deploy` and `delete` run without asking.
 - The two sample schedules are deployed with `State: DISABLED`.
 - Function log groups are retained when the stack is deleted. Delete them (or import them) before creating a stack with the same name again.
 
@@ -429,9 +445,11 @@ Run a script with `-h` for its options.
 | `scripts/terraform/aws/delete_quicksight_namespace.sh`   | Delete all QuickSight namespaces in the account (try `--dry-run` first) |
 | `scripts/db/run_schemaspy.sh`                            | Generate database schema documentation through a bastion host           |
 
+`run_schemaspy.sh` needs `aws`, `jq`, `java`, `curl` and the [Session Manager plugin](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html) for the port forwarding. `scripts/db/install_schemaspy.sh` installs Java, Graphviz, SchemaSpy and the JDBC drivers.
+
 ## Devcontainer
 
-Example configurations are under `env/example/.devcontainer/vscode/` and `env/example/.devcontainer/cursor/` (`devcontainer.default.json` and `minimal*` variants). Copy one to `.devcontainer/devcontainer.json`; each variable is described by a comment in the file.
+Example configurations are under `env/example/.devcontainer/vscode/` and `env/example/.devcontainer/cursor/` (`devcontainer.default.json` and `minimal*` variants). Copy one to `.devcontainer/devcontainer.json`; each variable is described by a comment in the file. When the container is created, the Claude Code plugins listed in `env/common/claude_plugins.txt` are installed.
 
 The container does not mount your host's AWS, GitHub CLI or Git settings. Its `~/.aws`, `~/.config/gh` and `~/.gitconfig` come from the git-ignored `env/common/tmp/` directory, which starts empty on a fresh clone, so sign in and configure Git inside the container (or put the files there).
 

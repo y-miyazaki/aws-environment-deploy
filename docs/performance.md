@@ -273,7 +273,7 @@ listener.start()
 
 ### Fargate Spot
 
-Edit the strategy in `ecs/templates/service-definition.jsonnet`:
+The template splits service tasks evenly between `FARGATE` and `FARGATE_SPOT` (weight 50 each). To change the ratio, edit the strategy in `ecs/templates/service-definition.jsonnet`, for example:
 
 ```jsonnet
 capacityProviderStrategy: [

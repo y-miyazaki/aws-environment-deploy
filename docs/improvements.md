@@ -161,4 +161,4 @@ Consider implementing:
 2. Pre-commit hooks for Jsonnet validation
 3. Automated performance testing
 4. Cost monitoring dashboards
-5. Security scanning integration
+5. Security scanning integration (a CI workflow now exists: `.github/workflows/on-ci-security.yaml`)
