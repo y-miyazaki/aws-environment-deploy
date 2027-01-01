@@ -44,6 +44,7 @@ local task = globalConfig.task + svc.task + {
 baseConfig {
   plugins: [{ name: 'tfstate', config: { url: globalConfig.helpers.buildTfstateUrl(accountId) } }],
   region: region,
+  log_retention_days: std.get(svc, 'log_retention_days', globalConfig.log_retention_days),
   auto_scaling: globalConfig.auto_scaling + std.get(baseConfig, 'auto_scaling', {}),
   // Service layer (used by service-definition.entry.jsonnet)
   service: {

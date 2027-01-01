@@ -4,7 +4,9 @@
 
 ### Log Retention
 
-Add to your Terraform configuration:
+The ECS deploy scripts create the task log group and set its retention from `log_retention_days` in `ecs/config.jsonnet` (default 14 days). Override it for one service with `base.log_retention_days` in `env/*.jsonnet`. The deploying role needs `logs:CreateLogGroup` and `logs:PutRetentionPolicy`.
+
+If Terraform manages the log group instead, set `retention_in_days` there and the same value in `log_retention_days`:
 
 ```hcl
 resource "aws_cloudwatch_log_group" "ecs_task" {

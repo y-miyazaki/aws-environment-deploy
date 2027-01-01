@@ -394,6 +394,7 @@ Set parameters in `parameter_overrides` of `lambda/samconfig.toml`; `lambda/temp
 - `samconfig.toml` turns confirmation off for every environment (`no_confirm_changeset` for deploy, `no_prompts` for delete), so `deploy` and `delete` run without asking.
 - The two sample schedules are deployed with `State: DISABLED`.
 - Function log groups are retained when the stack is deleted. Delete them (or import them) before creating a stack with the same name again.
+- The stack manages the API Gateway execution log group (`API-Gateway-Execution-Logs_<api id>/<stage>`). If a stack deployed earlier already has that group, the update fails with "already exists": import the group into the stack, or delete it (its logs are lost), then deploy.
 
 ## Configuration Reference
 

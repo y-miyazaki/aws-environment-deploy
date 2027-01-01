@@ -67,6 +67,10 @@
     },
   },
 
+  // CloudWatch Logs retention (days) for task log groups, applied by the deploy scripts.
+  // Override per service in env/*.jsonnet with base.log_retention_days.
+  log_retention_days: 14,
+
   // Storage paths
   paths: {
     tfstate_bucket: 'base-terraform-state-%s',

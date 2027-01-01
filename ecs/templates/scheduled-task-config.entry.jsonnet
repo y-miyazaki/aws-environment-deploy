@@ -42,6 +42,7 @@ local task = globalConfig.task + batch.task + {
 baseConfig {
   plugins: [{ name: 'tfstate', config: { url: globalConfig.helpers.buildTfstateUrl(accountId) } }],
   region: region,
+  log_retention_days: std.get(batch, 'log_retention_days', globalConfig.log_retention_days),
   rules: [
     {
       name: globalConfig.helpers.buildName(prefix, batch.name),

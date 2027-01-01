@@ -208,6 +208,14 @@ Resources:
       LogGroupName: !Sub "/aws/apigateway/${Stage}-${ServiceName}-api"
       RetentionInDays: !Ref LogRetentionInDays
 
+  # ---- API Gateway Execution Log ----
+  # API Gateway creates this group by itself without retention, so the stack manages it
+  ApiExecutionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "API-Gateway-Execution-Logs_${Api}/${Stage}"
+      RetentionInDays: !Ref LogRetentionInDays
+
   # ---- Custom Domain ----
   CustomDomain:
     Type: AWS::ApiGateway::DomainName
