@@ -139,7 +139,7 @@ These test files are no longer in the repository.
 - Clear documentation for common issues
 
 ### Performance
-- Pre-deployment validation reduces failed deployments
+- Pre-deployment validation (planned, not yet implemented) is intended to reduce failed deployments
 - Performance optimization guide helps right-size resources
 - Monitoring guide enables proactive issue detection
 
@@ -150,7 +150,7 @@ These test files are no longer in the repository.
 ## Testing the Improvements
 
 ```bash
-# Test improved diff detection
+# Check the service configuration (diff detection runs only in the deploy action)
 ./scripts/terraform/aws/deploy_ecs_service.sh -p ecs/ecs-service/test-server -e dev verify
 ```
 

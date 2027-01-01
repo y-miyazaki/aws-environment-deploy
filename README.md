@@ -46,6 +46,7 @@
 
 ```
 .
+├── .github/workflows/      # CI workflows; example/ holds templates to copy (not run from there)
 ├── ecs/                    # ECS configuration (Jsonnet + ecspresso)
 │   ├── config.jsonnet      # Global settings
 │   ├── registry.jsonnet    # Service/task registry
@@ -98,6 +99,12 @@ The sample ECS configuration refers to resources that this repository does not c
 | EventBridge rule role | `<env>-recommend-batch-st-cw-role`                                                                                                           |
 | ECR repositories      | Named after the directory (`test-server`, `test-batch`), image tag `latest`                                                                  |
 | Secret (service only) | `<env>/db/credentials` with a `password` key                                                                                                 |
+
+The sample task definitions run on ARM64 (`ecs/config.jsonnet`), but `upload_ecr.sh` builds for `linux/amd64` by default. Pass `-p linux/arm64` when you build an image for them:
+
+```bash
+./scripts/terraform/aws/upload_ecr.sh -p linux/arm64 -f path/to/Dockerfile -c path/to/context test-server
+```
 
 ### Deploy ECS Service
 
@@ -425,6 +432,8 @@ Run a script with `-h` for its options.
 ## Devcontainer
 
 Example configurations are under `env/example/.devcontainer/vscode/` and `env/example/.devcontainer/cursor/` (`devcontainer.default.json` and `minimal*` variants). Copy one to `.devcontainer/devcontainer.json`; each variable is described by a comment in the file.
+
+The container does not mount your host's AWS, GitHub CLI or Git settings. Its `~/.aws`, `~/.config/gh` and `~/.gitconfig` come from the git-ignored `env/common/tmp/` directory, which starts empty on a fresh clone, so sign in and configure Git inside the container (or put the files there).
 
 The examples mount the host Docker socket and set `CLAUDE_DEFAULT_PERMISSION_MODE` to `auto`, so open only trusted repositories and branches. Set it to `default` to be prompted again. See [the devcontainer rules](env/example/.devcontainer/CLAUDE.md).
 
