@@ -159,6 +159,8 @@ make delete STAGE=dev
 make local-invoke FUNCTION=TestHelloFunction STAGE=dev  # build and run one function locally
 ```
 
+The stack enables API Gateway access and execution logging but does not create the account-level IAM role that API Gateway uses to write to CloudWatch Logs. Before the first deploy, set that role ([`cloudWatchRoleArn`](https://docs.aws.amazon.com/apigateway/latest/developerguide/set-up-logging.html#set-up-access-logging-permissions)) once in each AWS account and region.
+
 The API requires an API key. After a deploy, the `CurlExample` stack output shows how to fetch the key and call `/hello`.
 
 ### Naming Convention (Required)
